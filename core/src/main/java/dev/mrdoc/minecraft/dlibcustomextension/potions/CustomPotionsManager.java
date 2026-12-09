@@ -9,7 +9,7 @@ import dev.mrdoc.minecraft.dlibcustomextension.potions.commands.DisplayPotionCus
 import dev.mrdoc.minecraft.dlibcustomextension.recipes.RecipePreview;
 import dev.mrdoc.minecraft.dlibcustomextension.potions.commands.GivePotionCustomCommand;
 import dev.mrdoc.minecraft.dlibcustomextension.utils.AnnotationProcessorUtil;
-import dev.mrdoc.minecraft.dlibcustomextension.utils.LoggerUtils;
+import dev.mrdoc.minecraft.dlibcustomextension.internal.LoggerUtils;
 import dev.mrdoc.minecraft.dlibcustomextension.utils.persistence.KeyPersistentDataType;
 import io.papermc.paper.persistence.PersistentDataKey;
 import java.io.File;

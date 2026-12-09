@@ -1,6 +1,6 @@
 package dev.mrdoc.minecraft.dlibcustomextension.items.classes;
 
-import dev.mrdoc.minecraft.dlibcustomextension.utils.LoggerUtils;
+import dev.mrdoc.minecraft.dlibcustomextension.internal.LoggerUtils;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
 import org.bukkit.Bukkit;

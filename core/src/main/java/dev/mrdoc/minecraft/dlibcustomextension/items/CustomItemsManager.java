@@ -8,7 +8,7 @@ import dev.mrdoc.minecraft.dlibcustomextension.items.commands.DisplayItemCustomC
 import dev.mrdoc.minecraft.dlibcustomextension.recipes.RecipePreview;
 import dev.mrdoc.minecraft.dlibcustomextension.items.commands.GiveItemCustomCommand;
 import dev.mrdoc.minecraft.dlibcustomextension.utils.AnnotationProcessorUtil;
-import dev.mrdoc.minecraft.dlibcustomextension.utils.LoggerUtils;
+import dev.mrdoc.minecraft.dlibcustomextension.internal.LoggerUtils;
 import dev.mrdoc.minecraft.dlibcustomextension.utils.persistence.KeyPersistentDataType;
 import io.papermc.paper.persistence.PersistentDataKey;
 import java.io.File;

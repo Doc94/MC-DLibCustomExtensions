@@ -5,7 +5,7 @@ import dev.mrdoc.minecraft.dlibcustomextension.potions.CustomPotionsManager;
 import dev.mrdoc.minecraft.dlibcustomextension.recipes.RecipeCategory;
 import dev.mrdoc.minecraft.dlibcustomextension.recipes.RecipeCategorySource;
 import dev.mrdoc.minecraft.dlibcustomextension.recipes.RecipeListing;
-import dev.mrdoc.minecraft.dlibcustomextension.utils.LoggerUtils;
+import dev.mrdoc.minecraft.dlibcustomextension.internal.LoggerUtils;
 import dev.mrdoc.minecraft.dlibcustomextension.utils.item.RecipeChoiceUtils;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;

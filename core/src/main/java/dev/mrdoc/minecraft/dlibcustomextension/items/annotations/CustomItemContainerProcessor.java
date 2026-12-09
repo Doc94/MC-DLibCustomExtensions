@@ -2,7 +2,7 @@ package dev.mrdoc.minecraft.dlibcustomextension.items.annotations;
 
 import com.google.auto.service.AutoService;
 import dev.mrdoc.minecraft.dlibcustomextension.items.classes.AbstractBaseCustomItem;
-import dev.mrdoc.minecraft.dlibcustomextension.utils.LoggerUtils;
+import dev.mrdoc.minecraft.dlibcustomextension.internal.LoggerUtils;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.util.ArrayList;

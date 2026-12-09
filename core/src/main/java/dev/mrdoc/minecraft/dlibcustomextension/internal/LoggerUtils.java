@@ -1,20 +1,24 @@
-package dev.mrdoc.minecraft.dlibcustomextension.utils;
+package dev.mrdoc.minecraft.dlibcustomextension.internal;
 
-import java.util.Optional;
 import net.kyori.adventure.text.Component;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 
+/**
+ * Internal logger of the library.
+ */
 @ApiStatus.Internal
-public class LoggerUtils {
+public final class LoggerUtils {
 
     private static boolean DEBUG = false;
 
-    public static Logger getLogger() {
-        return LoggerFactory.getLogger("DLibCustomExtensionLogger");
+    private static final Logger LOGGER = LoggerFactory.getLogger("DLibCustomExtensionLogger");
+
+    private LoggerUtils() {
     }
 
     public static void setDebug(final boolean status) {
@@ -30,7 +34,7 @@ public class LoggerUtils {
         if (!DEBUG) {
             return;
         }
-        getLogger().info("[DEBUG] [{}] {}", getCallerClassSimpleName(), message);
+        log(Level.INFO, "[DEBUG] " + message, null);
     }
 
     public static void info(final JavaPlugin javaPlugin, final Component message) {
@@ -38,43 +42,45 @@ public class LoggerUtils {
     }
 
     public static void info(final String message) {
-        getLogger().info("[{}] {}", getCallerClassSimpleName(), message);
+        log(Level.INFO, message, null);
     }
 
     public static void info(final String message, final Throwable throwable) {
-        getLogger().info("[%s] %s".formatted(getCallerClassSimpleName(), message), throwable);
+        log(Level.INFO, message, throwable);
     }
 
     public static void warn(final String message) {
-        getLogger().warn("[{}] {}", getCallerClassSimpleName(), message);
+        log(Level.WARN, message, null);
     }
 
     public static void warn(final String message, final Throwable throwable) {
-        getLogger().warn("[%s] %s".formatted(getCallerClassSimpleName(), message), throwable);
+        log(Level.WARN, message, throwable);
     }
 
     public static void error(final String message) {
-        getLogger().error("[{}] {}", getCallerClassSimpleName(), message);
+        log(Level.ERROR, message, null);
     }
 
     public static void error(final String message, final Throwable throwable) {
-        getLogger().error("[%s] %s".formatted(getCallerClassSimpleName(), message), throwable);
+        log(Level.ERROR, message, throwable);
+    }
+
+    private static void log(final Level level, final String message, final @Nullable Throwable throwable) {
+        LOGGER.atLevel(level).setCause(throwable).log("[{}] {}", getCallerClassSimpleName(), message);
     }
 
     private static String getCallerClassSimpleName() {
-        Class<?> callerClass = getCallerClass();
+        final Class<?> callerClass = getCallerClass();
         return callerClass == null ? "Unknown" : callerClass.getSimpleName();
     }
 
     private static @Nullable Class<?> getCallerClass() {
-        StackWalker walker = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
-        Optional<Class<?>> callerClass = walker.walk(stream ->
-                stream
-                        .skip(2)
-                        .findFirst()
-                        .map(StackWalker.StackFrame::getDeclaringClass)
-        );
-        return callerClass.orElse(null);
+        final StackWalker walker = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+        return walker.walk(stream -> stream
+                .<Class<?>>map(StackWalker.StackFrame::getDeclaringClass)
+                .filter(type -> type != LoggerUtils.class)
+                .findFirst()
+                .orElse(null));
     }
 
 
