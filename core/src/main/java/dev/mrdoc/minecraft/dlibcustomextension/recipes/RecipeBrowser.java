@@ -25,10 +25,12 @@ import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -41,6 +43,9 @@ import org.jspecify.annotations.Nullable;
 public final class RecipeBrowser {
 
     private static final int BUTTON_WIDTH = 200;
+    private static final int MAX_BUTTON_WIDTH = 400;
+    private static final int CHAR_WIDTH = 6;
+    private static final int BUTTON_PADDING = 24;
     private static final int COLUMNS = 2;
     private static final int ITEM_SIZE = 32;
     private static final int DESCRIPTION_WIDTH = 200;
@@ -80,7 +85,7 @@ public final class RecipeBrowser {
      * @return the dialog
      */
     public static Dialog createItemDialog(final Predicate<AbstractCustomItem> filter, final SelectMode mode) {
-        List<Entry> entries = CustomItemsManager.getCustomItems().stream()
+        final List<Entry> entries = CustomItemsManager.getCustomItems().stream()
                 .filter(item -> item.getRecipe() != null && item.isEnabled())
                 .filter(filter)
                 .sorted(Comparator.comparing(item -> item.getKey().asString()))
@@ -156,7 +161,7 @@ public final class RecipeBrowser {
      * @return the dialog
      */
     public static Dialog createPotionDialog(final Predicate<AbstractCustomPotion> filter, final SelectMode mode) {
-        List<Entry> entries = CustomPotionsManager.getCustomPotions().stream()
+        final List<Entry> entries = CustomPotionsManager.getCustomPotions().stream()
                 .filter(potion -> CustomPotionsManager.isItemEnable(potion.getKey().value()))
                 .filter(filter)
                 .sorted(Comparator.comparing(potion -> potion.getKey().asString()))
@@ -181,7 +186,7 @@ public final class RecipeBrowser {
      * @param mode   what happens when a potion is selected, unless the potion defines its own mode
      */
     public static void openPotionDialog(final Player player, final SelectMode mode) {
-        player.showDialog(createPotionDialog(potion -> true, mode));
+        player.showDialog(createPotionDialog(_ -> true, mode));
     }
 
     /**
@@ -219,13 +224,13 @@ public final class RecipeBrowser {
 
     // Categories are matched by key, so two different definitions with the same key are reported
     private static void warnConflictingCategories(final List<Entry> entries) {
-        Map<Key, RecipeCategory> seen = new HashMap<>();
-        for (Entry entry : entries) {
+        final Map<Key, RecipeCategory> seen = new HashMap<>();
+        for (final Entry entry : entries) {
             if (entry.category() == null) {
                 continue;
             }
-            for (RecipeCategory category : entry.category().path()) {
-                RecipeCategory previous = seen.putIfAbsent(category.key(), category);
+            for (final RecipeCategory category : entry.category().path()) {
+                final RecipeCategory previous = seen.putIfAbsent(category.key(), category);
                 if (previous != null && !Objects.equals(parentKey(previous), parentKey(category))) {
                     LoggerUtils.warn("Recipe category [%s] is defined with different parents, using the first one found".formatted(category.key().asString()));
                 }
@@ -243,11 +248,16 @@ public final class RecipeBrowser {
      * @param current the category to show, or {@code null} for the root
      * @param parent  creates the dialog of the previous level, or {@code null} for the root
      */
-    private static Dialog createLevel(final Component rootTitle, final List<Entry> entries, final @Nullable RecipeCategory current, final @Nullable Supplier<Dialog> parent) {
-        Map<Key, RecipeCategory> children = new TreeMap<>(Comparator.comparing(Key::asString));
-        List<Entry> direct = new ArrayList<>();
-        for (Entry entry : entries) {
-            List<RecipeCategory> path = entry.category() == null ? List.of() : entry.category().path();
+    private static Dialog createLevel(
+            final Component rootTitle,
+            final List<Entry> entries,
+            final @Nullable RecipeCategory current,
+            final @Nullable Supplier<Dialog> parent
+    ) {
+        final Map<Key, RecipeCategory> children = new TreeMap<>(Comparator.comparing(Key::asString));
+        final List<Entry> direct = new ArrayList<>();
+        for (final Entry entry : entries) {
+            final List<RecipeCategory> path = entry.category() == null ? List.of() : entry.category().path();
             int index = -1;
             if (current != null) {
                 index = indexOfKey(path, current.key());
@@ -258,7 +268,7 @@ public final class RecipeBrowser {
             if (index + 1 >= path.size()) {
                 direct.add(entry);
             } else {
-                RecipeCategory child = path.get(index + 1);
+                final RecipeCategory child = path.get(index + 1);
                 children.putIfAbsent(child.key(), child);
             }
         }
@@ -269,42 +279,51 @@ public final class RecipeBrowser {
         }
 
         if (children.isEmpty() && direct.isEmpty()) {
-            DialogBase emptyBase = DialogBase.builder(title)
+            final DialogBase emptyBase = DialogBase.builder(title)
                     .body(List.of(DialogBody.plainMessage(Component.translatable("dlce.recipes.browser.empty"))))
                     .build();
             return Dialog.create(factory -> factory.empty().base(emptyBase).type(DialogType.notice()));
         }
 
-        Supplier<Dialog> self = () -> createLevel(rootTitle, entries, current, parent);
-        List<ActionButton> buttons = new ArrayList<>();
+        final Supplier<Dialog> self = () -> createLevel(rootTitle, entries, current, parent);
+        final List<Component> childLabels = new ArrayList<>();
         for (RecipeCategory child : children.values()) {
             long count = entries.stream().filter(entry -> entry.category() != null && indexOfKey(entry.category().path(), child.key()) >= 0).count();
+            childLabels.add(child.displayName().append(Component.text(" (" + count + ")")));
+        }
+        final List<Component> entryLabels = direct.stream().map(entry -> entry.listing().decorate(displayName(entry.item()))).toList();
+        final int buttonWidth = buttonWidth(Stream.concat(childLabels.stream(), entryLabels.stream()).toList());
+
+        final List<ActionButton> buttons = new ArrayList<>();
+        int childIndex = 0;
+        for (RecipeCategory child : children.values()) {
             DialogAction action = DialogAction.customClick((view, audience) -> {
-                if (audience instanceof Player player) {
+                if (audience instanceof final Player player) {
                     player.showDialog(createLevel(rootTitle, entries, child, self));
                 }
             }, CALLBACK_OPTIONS);
-            buttons.add(ActionButton.builder(child.displayName().append(Component.text(" (" + count + ")")))
-                    .width(BUTTON_WIDTH)
+            buttons.add(ActionButton.builder(childLabels.get(childIndex++))
+                    .width(buttonWidth)
                     .action(action)
                     .build());
         }
-        direct.forEach(entry -> buttons.add(toButton(entry, self)));
-
-        ActionButton exitButton;
+        for (int i = 0; i < direct.size(); i++) {
+            buttons.add(toButton(direct.get(i), entryLabels.get(i), buttonWidth, self));
+        }
+        final ActionButton exitButton;
         if (parent == null) {
             exitButton = ActionButton.builder(Component.translatable("dlce.recipes.browser.close")).build();
         } else {
             exitButton = ActionButton.builder(Component.translatable("dlce.recipes.browser.back"))
                     .action(DialogAction.customClick((view, audience) -> {
-                        if (audience instanceof Player player) {
+                        if (audience instanceof final Player player) {
                             player.showDialog(parent.get());
                         }
                     }, CALLBACK_OPTIONS))
                     .build();
         }
 
-        DialogBase dialogBase = DialogBase.builder(title).build();
+        final DialogBase dialogBase = DialogBase.builder(title).build();
         return Dialog.create(factory -> factory.empty().base(dialogBase)
                 .type(DialogType.multiAction(buttons).columns(COLUMNS).exitAction(exitButton).build()));
     }
@@ -318,7 +337,13 @@ public final class RecipeBrowser {
         return -1;
     }
 
-    private static ActionButton toButton(final Entry entry, final Supplier<Dialog> listSupplier) {
+    private static int buttonWidth(final List<Component> labels) {
+        final PlainTextComponentSerializer serializer = PlainTextComponentSerializer.plainText();
+        final int longest = labels.stream().mapToInt(label -> serializer.serialize(label).length()).max().orElse(0);
+        return Math.clamp((long) longest * CHAR_WIDTH + BUTTON_PADDING, BUTTON_WIDTH, MAX_BUTTON_WIDTH);
+    }
+
+    private static ActionButton toButton(final Entry entry, final Component label, final int width, final Supplier<Dialog> listSupplier) {
         DialogAction action = DialogAction.customClick((view, audience) -> {
             if (audience instanceof Player player) {
                 if (entry.mode() == SelectMode.RECIPE) {
@@ -329,8 +354,8 @@ public final class RecipeBrowser {
             }
         }, CALLBACK_OPTIONS);
 
-        return ActionButton.builder(entry.listing().decorate(displayName(entry.item())))
-                .width(BUTTON_WIDTH)
+        return ActionButton.builder(label)
+                .width(width)
                 .action(action)
                 .build();
     }
@@ -374,11 +399,11 @@ public final class RecipeBrowser {
     }
 
     private static Component describe(final Entry entry) {
-        ItemStack item = entry.item();
+        final ItemStack item = entry.item();
         Component description = displayName(item);
         List<Component> lines = entry.listing().detail();
         if (lines.isEmpty()) {
-            ItemLore lore = item.getData(DataComponentTypes.LORE);
+            final ItemLore lore = item.getData(DataComponentTypes.LORE);
             lines = lore != null ? lore.lines() : List.of();
         }
         for (Component line : lines) {
