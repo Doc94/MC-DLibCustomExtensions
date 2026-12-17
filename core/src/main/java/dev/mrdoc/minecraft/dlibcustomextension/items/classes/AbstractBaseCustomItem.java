@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import lombok.Getter;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
@@ -112,6 +113,7 @@ public abstract sealed class AbstractBaseCustomItem permits AbstractCustomItem {
      */
     @Getter
     private final HashSet<InventoryType> inventoryTypes = new HashSet<>();
+    private final List<ItemStack> recipeChoiceExamples = new ArrayList<>();
 
     /**
      * Creates a new base custom item.
@@ -156,7 +158,7 @@ public abstract sealed class AbstractBaseCustomItem permits AbstractCustomItem {
         }
         this.itemModelSprite = (spriteKey != null) ? Component.object(ObjectContents.sprite(Key.key("items"), spriteKey)) : null;
 
-        ArrayList<Component> loreComponents = new ArrayList<>();
+        final ArrayList<Component> loreComponents = new ArrayList<>();
 
         this.special = isSpecial;
         if (this.special) {
@@ -173,7 +175,7 @@ public abstract sealed class AbstractBaseCustomItem permits AbstractCustomItem {
 
         if (!descriptions.isEmpty()) {
             loreComponents.add(Component.empty());
-            List<Component> descriptionProcessed = descriptions.stream().map(component -> component.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)).toList();
+            final List<Component> descriptionProcessed = descriptions.stream().map(component -> component.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)).toList();
             loreComponents.addAll(descriptionProcessed);
         }
 
@@ -223,7 +225,9 @@ public abstract sealed class AbstractBaseCustomItem permits AbstractCustomItem {
     public @Nullable InventoryView createDisplayCraft(final Player player) {
         Component titleInventoryView = Component.translatable("dlce.items.recipe.display", this.getItem().displayName());
         final Recipe recipe = this.getRecipe();
-        if (recipe == null) return null;
+        if (recipe == null) {
+            return null;
+        }
 
         final InventoryView inventoryView;
         final List<Map<Integer, List<ItemStack>>> animatedSlots = new ArrayList<>();
@@ -231,23 +235,25 @@ public abstract sealed class AbstractBaseCustomItem permits AbstractCustomItem {
         switch (recipe) {
             case ShapedRecipe shapedRecipe -> {
                 inventoryView = MenuType.CRAFTING.create(player, titleInventoryView);
-                String[] shape = shapedRecipe.getShape();
-                Map<Character, RecipeChoice> choiceMap = shapedRecipe.getChoiceMap();
+                final String[] shape = shapedRecipe.getShape();
+                final Map<Character, RecipeChoice> choiceMap = shapedRecipe.getChoiceMap();
 
-                int rows = shape.length;
-                int columns = shape[0].length();
-                int rowOffset = (3 - rows) / 2;
-                int colOffset = (3 - columns) / 2;
+                final int rows = shape.length;
+                final int columns = shape[0].length();
+                final int rowOffset = (3 - rows) / 2;
+                final int colOffset = (3 - columns) / 2;
 
-                Map<Integer, List<ItemStack>> slots = new HashMap<>();
+                final Map<Integer, List<ItemStack>> slots = new HashMap<>();
                 for (int row = 0; row < rows; row++) {
-                    String shapeRow = shape[row];
+                    final String shapeRow = shape[row];
                     for (int col = 0; col < columns; col++) {
-                        char slotChar = shapeRow.charAt(col);
-                        if (slotChar == ' ' || !choiceMap.containsKey(slotChar)) continue;
+                        final char slotChar = shapeRow.charAt(col);
+                        if (slotChar == ' ' || !choiceMap.containsKey(slotChar)) {
+                            continue;
+                        }
 
-                        int matrixIndex = ((row + rowOffset) * 3) + (col + colOffset);
-                        List<ItemStack> variants = RecipeChoiceUtils.getRecipeChoiceItemStacks(choiceMap.get(slotChar));
+                        final int matrixIndex = ((row + rowOffset) * 3) + (col + colOffset);
+                        final List<ItemStack> variants = RecipeChoiceUtils.getRecipeChoiceItemStacks(choiceMap.get(slotChar), this.recipeChoiceExamples);
                         if (!variants.isEmpty()) {
                             slots.put(matrixIndex + 1, variants);
                         }
@@ -257,10 +263,10 @@ public abstract sealed class AbstractBaseCustomItem permits AbstractCustomItem {
             }
             case ShapelessRecipe shapelessRecipe -> {
                 inventoryView = MenuType.CRAFTING.create(player, titleInventoryView);
-                Map<Integer, List<ItemStack>> slots = new HashMap<>();
-                List<RecipeChoice> choices = shapelessRecipe.getChoiceList();
+                final Map<Integer, List<ItemStack>> slots = new HashMap<>();
+                final List<RecipeChoice> choices = shapelessRecipe.getChoiceList();
                 for (int i = 0; i < choices.size(); i++) {
-                    List<ItemStack> variants = RecipeChoiceUtils.getRecipeChoiceItemStacks(choices.get(i));
+                    List<ItemStack> variants = RecipeChoiceUtils.getRecipeChoiceItemStacks(choices.get(i), this.recipeChoiceExamples);
                     if (!variants.isEmpty()) {
                         slots.put(i + 1, variants);
                     }
@@ -269,16 +275,22 @@ public abstract sealed class AbstractBaseCustomItem permits AbstractCustomItem {
             }
             case SmithingTransformRecipe smithingTransformRecipe -> {
                 inventoryView = MenuType.SMITHING.create(player, titleInventoryView);
-                Map<Integer, List<ItemStack>> slots = new HashMap<>();
+                final Map<Integer, List<ItemStack>> slots = new HashMap<>();
 
-                List<ItemStack> templateVariants = RecipeChoiceUtils.getRecipeChoiceItemStacks(smithingTransformRecipe.getTemplate());
-                if (!templateVariants.isEmpty()) slots.put(0, templateVariants);
+                final List<ItemStack> templateVariants = RecipeChoiceUtils.getRecipeChoiceItemStacks(smithingTransformRecipe.getTemplate(), this.recipeChoiceExamples);
+                if (!templateVariants.isEmpty()) {
+                    slots.put(0, templateVariants);
+                }
 
-                List<ItemStack> baseVariants = RecipeChoiceUtils.getRecipeChoiceItemStacks(smithingTransformRecipe.getBase());
-                if (!baseVariants.isEmpty()) slots.put(1, baseVariants);
+                final List<ItemStack> baseVariants = RecipeChoiceUtils.getRecipeChoiceItemStacks(smithingTransformRecipe.getBase(), this.recipeChoiceExamples);
+                if (!baseVariants.isEmpty()) {
+                    slots.put(1, baseVariants);
+                }
 
-                List<ItemStack> additionVariants = RecipeChoiceUtils.getRecipeChoiceItemStacks(smithingTransformRecipe.getAddition());
-                if (!additionVariants.isEmpty()) slots.put(2, additionVariants);
+                final List<ItemStack> additionVariants = RecipeChoiceUtils.getRecipeChoiceItemStacks(smithingTransformRecipe.getAddition(), this.recipeChoiceExamples);
+                if (!additionVariants.isEmpty()) {
+                    slots.put(2, additionVariants);
+                }
 
                 animatedSlots.add(slots);
             }
@@ -390,5 +402,40 @@ public abstract sealed class AbstractBaseCustomItem permits AbstractCustomItem {
             return false;
         }
         return Objects.equals(itemToCheck.getPersistentDataContainer().get(CustomItemsManager.getPersistentDataKey()), this.getKey());
+    }
+
+    /**
+     * Creates a {@link RecipeChoice} that matches any item of the given custom item class, showing the item
+     * as the example in recipe viewers.
+     *
+     * @param <T>           the custom item type
+     * @param baseItemClass the class of the custom item
+     * @return the recipe choice
+     * @throws java.util.NoSuchElementException if the custom item is not loaded
+     */
+    public <T extends AbstractCustomItem> RecipeChoice createPredicateChoice(final Class<T> baseItemClass) {
+        return this.createPredicateChoice(CustomItemsManager.getCustomItem(baseItemClass).orElseThrow());
+    }
+
+    /**
+     * Creates a {@link RecipeChoice} that matches a custom item, showing the item as the example in recipe viewers.
+     *
+     * @param item the custom item
+     * @return the recipe choice
+     */
+    public RecipeChoice createPredicateChoice(final AbstractBaseCustomItem item) {
+        return this.createPredicateChoice(item::isItem, item.getItemForPlayer());
+    }
+
+    /**
+     * Creates a {@link RecipeChoice} with a custom predicate and an example item that recipe viewers display.
+     *
+     * @param stackPredicate the predicate that decides if an item matches
+     * @param example        the item shown as the example
+     * @return the recipe choice
+     */
+    public RecipeChoice createPredicateChoice(final Predicate<? super ItemStack> stackPredicate, final ItemStack example) {
+        this.recipeChoiceExamples.add(example);
+        return RecipeChoice.predicateChoice(stackPredicate, example);
     }
 }

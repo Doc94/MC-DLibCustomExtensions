@@ -53,7 +53,7 @@ public final class RecipePreview implements Listener {
             player.sendMessage(Component.translatable("dlce.commands.displayitemcustom.failed.recipe_not_found", item.getItem().displayName()).color(NamedTextColor.RED));
             return false;
         }
-        InventoryView view = item.createDisplayCraft(player);
+        final InventoryView view = item.createDisplayCraft(player);
         if (view == null) {
             player.sendMessage(Component.translatable("dlce.commands.displayitemcustom.failed.craft_inventory_invalid", item.getItem().displayName()).color(NamedTextColor.RED));
             return false;
