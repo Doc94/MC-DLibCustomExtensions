@@ -131,7 +131,19 @@ public abstract sealed class AbstractBaseCustomItem permits AbstractCustomItem {
      * @param listing            how the item is presented in the recipe browser
      */
     @ApiStatus.Internal
-    public AbstractBaseCustomItem(final Plugin instance, final String internalName, final Component displayName, final @Nullable CustomItemRarity rarity, final boolean isSpecial, final boolean autoDiscoverRecipe, final @Nullable Key modelNameKey, final List<InventoryType> inventoryTypes, final List<Component> descriptions, final RecipeCategorySource categorySource, final RecipeListing listing) {
+    public AbstractBaseCustomItem(
+            final Plugin instance,
+            final String internalName,
+            final Component displayName,
+            final @Nullable CustomItemRarity rarity,
+            final boolean isSpecial,
+            final boolean autoDiscoverRecipe,
+            final @Nullable Key modelNameKey,
+            final List<InventoryType> inventoryTypes,
+            final List<Component> descriptions,
+            final RecipeCategorySource categorySource,
+            final RecipeListing listing
+    ) {
         this.category = categorySource.resolve(this.getClass());
         this.listing = listing;
         this.inventoryTypes.addAll(inventoryTypes);
@@ -311,9 +323,9 @@ public abstract sealed class AbstractBaseCustomItem permits AbstractCustomItem {
                         return;
                     }
 
-                    for (Map<Integer, List<ItemStack>> slots : animatedSlots) {
+                    for (final Map<Integer, List<ItemStack>> slots : animatedSlots) {
                         slots.forEach((slot, variants) -> {
-                            ItemStack item = variants.get((tick / 20) % variants.size());
+                            final ItemStack item = variants.get((tick / 20) % variants.size());
                             inventoryView.getTopInventory().setItem(slot, item);
                         });
                     }

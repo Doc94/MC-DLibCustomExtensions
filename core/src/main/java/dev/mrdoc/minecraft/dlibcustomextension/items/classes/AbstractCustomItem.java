@@ -120,7 +120,7 @@ public abstract non-sealed class AbstractCustomItem extends AbstractBaseCustomIt
     @EventHandler
     public void playerDropItem(final PlayerDropItemEvent event) {
         if (this.isItem(event.getItemDrop().getItemStack())) {
-            ItemStack itemReplace = event.getItemDrop().getItemStack();
+            final ItemStack itemReplace = event.getItemDrop().getItemStack();
             itemReplace.setData(DataComponentTypes.LORE, this.getItem().getDataOrDefault(DataComponentTypes.LORE, ItemLore.lore().build()));
             itemReplace.setData(DataComponentTypes.ITEM_NAME, this.getItem().getDataOrDefault(DataComponentTypes.ITEM_NAME, this.getItem().displayName()));
             if (this.getItem().hasData(DataComponentTypes.ITEM_MODEL)) {
@@ -141,7 +141,7 @@ public abstract non-sealed class AbstractCustomItem extends AbstractBaseCustomIt
 
     @EventHandler
     public void onPlayerItemConsumeEvent(final PlayerItemConsumeEvent event) {
-        ItemStack itemConsume = event.getItem();
+        final ItemStack itemConsume = event.getItem();
 
         if (this.isItem(itemConsume)) {
             this.onPlayerConsumeItem(event);
