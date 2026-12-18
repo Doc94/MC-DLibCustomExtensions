@@ -23,8 +23,18 @@ import org.jspecify.annotations.Nullable;
  * @param parent the parent category, or {@code null} for a root category
  * @param icon   the optional sprite shown before the name, not inherited by sub categories
  * @param atlas  the atlas of the sprite, {@code null} for the default one
+ * @param order  the position among its siblings, lower first; ties are sorted by key
+ * @param columns the number of button columns used to list the content of this category, {@code 0} for the default
  */
-public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory parent, @Nullable Key icon, @Nullable Key atlas) {
+public record RecipeCategory(
+        Key key,
+        Component name,
+        @Nullable RecipeCategory parent,
+        @Nullable Key icon,
+        @Nullable Key atlas,
+        int order,
+        int columns
+) {
 
     /**
      * Maximum nesting depth of categories (a root category has depth 1).
@@ -37,6 +47,9 @@ public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory p
      * @throws IllegalArgumentException if the nesting is deeper than {@link #MAX_DEPTH}
      */
     public RecipeCategory {
+        if (columns < 0) {
+            throw new IllegalArgumentException("Category [%s] columns must not be negative".formatted(key.asString()));
+        }
         int depth = 1;
         for (RecipeCategory ancestor = parent; ancestor != null; ancestor = ancestor.parent()) {
             depth++;
@@ -45,9 +58,9 @@ public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory p
             throw new IllegalArgumentException("Category [%s] exceeds the maximum depth of %d".formatted(key.asString(), MAX_DEPTH));
         }
 
-        if (name instanceof TranslatableComponent translatable && translatable.fallback() == null) {
+        if (name instanceof final TranslatableComponent translatable && translatable.fallback() == null) {
             name = translatable.fallback(humanize(key));
-        } else if (name instanceof TextComponent text && text.content().isBlank() && text.children().isEmpty()) {
+        } else if (name instanceof final TextComponent text && text.content().isBlank() && text.children().isEmpty()) {
             name = Component.text(humanize(key));
         }
     }
@@ -60,7 +73,27 @@ public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory p
      * @param parent the parent category, or {@code null}
      */
     public RecipeCategory(final Key key, final Component name, final @Nullable RecipeCategory parent) {
-        this(key, name, parent, null, null);
+        this(key, name, parent, null, null, 0, 0);
+    }
+
+    /**
+     * Creates a copy of this category with a position among its siblings.
+     *
+     * @param order the position, lower first
+     * @return the new category
+     */
+    public RecipeCategory withOrder(final int order) {
+        return new RecipeCategory(key, this.name(), this.parent(), this.icon(), this.atlas(), order, this.columns());
+    }
+
+    /**
+     * Creates a copy of this category that lists its content in a number of button columns.
+     *
+     * @param columns the columns, at least 1
+     * @return the new category
+     */
+    public RecipeCategory withColumns(final int columns) {
+        return new RecipeCategory(key, this.name(), this.parent(), this.icon(), this.atlas(), this.order(), columns);
     }
 
     /**
@@ -70,7 +103,7 @@ public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory p
      * @return the new category
      */
     public RecipeCategory withIcon(final Key sprite) {
-        return new RecipeCategory(key, name, parent, sprite, null);
+        return new RecipeCategory(key, this.name(), this.parent(), sprite, null, this.order(), this.columns());
     }
 
     /**
@@ -81,7 +114,7 @@ public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory p
      * @return the new category
      */
     public RecipeCategory withIcon(final Key atlas, final Key sprite) {
-        return new RecipeCategory(key, name, parent, sprite, atlas);
+        return new RecipeCategory(key, this.name(), this.parent(), sprite, atlas, this.order(), this.columns());
     }
 
     /**
@@ -90,11 +123,11 @@ public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory p
      * @return the display component
      */
     public Component displayName() {
-        if (icon == null) {
-            return name;
+        if (this.icon() == null) {
+            return this.name();
         }
-        ObjectContents sprite = atlas == null ? ObjectContents.sprite(icon) : ObjectContents.sprite(atlas, icon);
-        return Component.textOfChildren(Component.object(sprite), Component.space(), name);
+        ObjectContents sprite = this.atlas() == null ? ObjectContents.sprite(this.icon()) : ObjectContents.sprite(this.atlas(), this.icon());
+        return Component.textOfChildren(Component.object(sprite), Component.space(), this.name());
     }
 
     /**
@@ -105,7 +138,7 @@ public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory p
      * @return the category
      */
     public static RecipeCategory of(final Key key, final Component name) {
-        return new RecipeCategory(key, name, null, null, null);
+        return new RecipeCategory(key, name, null, null, null, 0, 0);
     }
 
     /**
@@ -116,7 +149,7 @@ public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory p
      * @return the category
      */
     public RecipeCategory child(final Key key, final Component name) {
-        return new RecipeCategory(key, name, this, null, null);
+        return new RecipeCategory(key, name, this, null, null, 0, 0);
     }
 
     /**
@@ -125,7 +158,7 @@ public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory p
      * @return the path, starting at the root and ending in this category
      */
     public List<RecipeCategory> path() {
-        List<RecipeCategory> path = new ArrayList<>();
+        final List<RecipeCategory> path = new ArrayList<>();
         for (RecipeCategory current = this; current != null; current = current.parent()) {
             path.addFirst(current);
         }
@@ -133,7 +166,7 @@ public record RecipeCategory(Key key, Component name, @Nullable RecipeCategory p
     }
 
     private static String humanize(final Key key) {
-        StringBuilder builder = new StringBuilder();
+        final StringBuilder builder = new StringBuilder();
         for (String word : key.value().split("[/_.-]+")) {
             if (word.isEmpty()) {
                 continue;

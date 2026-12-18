@@ -18,10 +18,10 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -85,13 +85,40 @@ public final class RecipeBrowser {
      * @return the dialog
      */
     public static Dialog createItemDialog(final Predicate<AbstractCustomItem> filter, final SelectMode mode) {
+        return createItemDialog(filter, mode, COLUMNS);
+    }
+
+    /**
+     * Creates, without opening it, a dialog with the enabled custom items that have a recipe and match the filter.
+     *
+     * @param filter  additional filter for the listed items
+     * @param mode    what happens when an item is selected, unless the item defines its own mode
+     * @param columns the button columns of the levels whose category does not define its own, at least 1
+     * @return the dialog
+     * @throws IllegalArgumentException if the columns are out of range
+     */
+    public static Dialog createItemDialog(final Predicate<AbstractCustomItem> filter, final SelectMode mode, final int columns) {
+        validateColumns(columns);
         final List<Entry> entries = CustomItemsManager.getCustomItems().stream()
                 .filter(item -> item.getRecipe() != null && item.isEnabled())
                 .filter(filter)
                 .sorted(Comparator.comparing(item -> item.getKey().asString()))
                 .map(item -> new Entry(item.getItem(), item.getCategory(), item.getListing(), resolve(item.getListing(), mode), player -> RecipePreview.open(player, item)))
                 .toList();
-        return buildDialog(Component.translatable("dlce.recipes.browser.items.title"), entries);
+        return buildDialog(Component.translatable("dlce.recipes.browser.items.title"), entries, columns);
+    }
+
+    /**
+     * Opens the item recipes dialog to a player using a filter, a select mode and a number of columns.
+     *
+     * @param player  the player
+     * @param filter  additional filter for the listed items
+     * @param mode    what happens when an item is selected, unless the item defines its own mode
+     * @param columns the button columns of the levels whose category does not define its own, at least 1
+     * @throws IllegalArgumentException if the columns are out of range
+     */
+    public static void openItemDialog(final Player player, final Predicate<AbstractCustomItem> filter, final SelectMode mode, final int columns) {
+        player.showDialog(createItemDialog(filter, mode, columns));
     }
 
     /**
@@ -161,13 +188,40 @@ public final class RecipeBrowser {
      * @return the dialog
      */
     public static Dialog createPotionDialog(final Predicate<AbstractCustomPotion> filter, final SelectMode mode) {
+        return createPotionDialog(filter, mode, COLUMNS);
+    }
+
+    /**
+     * Creates, without opening it, a dialog with the enabled custom potions that match the filter.
+     *
+     * @param filter  additional filter for the listed potions
+     * @param mode    what happens when a potion is selected, unless the potion defines its own mode
+     * @param columns the button columns of the levels whose category does not define its own, at least 1
+     * @return the dialog
+     * @throws IllegalArgumentException if the columns are out of range
+     */
+    public static Dialog createPotionDialog(final Predicate<AbstractCustomPotion> filter, final SelectMode mode, final int columns) {
+        validateColumns(columns);
         final List<Entry> entries = CustomPotionsManager.getCustomPotions().stream()
                 .filter(potion -> CustomPotionsManager.isItemEnable(potion.getKey().value()))
                 .filter(filter)
                 .sorted(Comparator.comparing(potion -> potion.getKey().asString()))
                 .map(potion -> new Entry(potion.getItem(), potion.getCategory(), potion.getListing(), resolve(potion.getListing(), mode), player -> RecipePreview.open(player, potion)))
                 .toList();
-        return buildDialog(Component.translatable("dlce.recipes.browser.potions.title"), entries);
+        return buildDialog(Component.translatable("dlce.recipes.browser.potions.title"), entries, columns);
+    }
+
+    /**
+     * Opens the potion recipes dialog to a player using a filter, a select mode and a number of columns.
+     *
+     * @param player  the player
+     * @param filter  additional filter for the listed potions
+     * @param mode    what happens when a potion is selected, unless the potion defines its own mode
+     * @param columns the button columns of the levels whose category does not define its own, at least 1
+     * @throws IllegalArgumentException if the columns are out of range
+     */
+    public static void openPotionDialog(final Player player, final Predicate<AbstractCustomPotion> filter, final SelectMode mode, final int columns) {
+        player.showDialog(createPotionDialog(filter, mode, columns));
     }
 
     /**
@@ -210,16 +264,28 @@ public final class RecipeBrowser {
         player.showDialog(createPotionDialog(filter, mode));
     }
 
-    private record Entry(ItemStack item, @Nullable RecipeCategory category, RecipeListing listing, SelectMode mode, Consumer<Player> onSelect) {
+    private record Entry(
+            ItemStack item,
+            @Nullable RecipeCategory category,
+            RecipeListing listing,
+            SelectMode mode,
+            Consumer<Player> onSelect
+    ) {
     }
 
     private static SelectMode resolve(final RecipeListing listing, final SelectMode browserMode) {
         return listing.selectMode() != null ? listing.selectMode() : browserMode;
     }
 
-    private static Dialog buildDialog(final Component title, final List<Entry> entries) {
+    private static void validateColumns(final int columns) {
+        if (columns < 1) {
+            throw new IllegalArgumentException("Columns must be at least 1, got " + columns);
+        }
+    }
+
+    private static Dialog buildDialog(final Component title, final List<Entry> entries, final int columns) {
         warnConflictingCategories(entries);
-        return createLevel(title, entries, null, null);
+        return createLevel(title, entries, null, null, columns);
     }
 
     // Categories are matched by key, so two different definitions with the same key are reported
@@ -252,9 +318,10 @@ public final class RecipeBrowser {
             final Component rootTitle,
             final List<Entry> entries,
             final @Nullable RecipeCategory current,
-            final @Nullable Supplier<Dialog> parent
+            final @Nullable Supplier<Dialog> parent,
+            final int defaultColumns
     ) {
-        final Map<Key, RecipeCategory> children = new TreeMap<>(Comparator.comparing(Key::asString));
+        final Map<Key, RecipeCategory> children = new LinkedHashMap<>();
         final List<Entry> direct = new ArrayList<>();
         for (final Entry entry : entries) {
             final List<RecipeCategory> path = entry.category() == null ? List.of() : entry.category().path();
@@ -285,10 +352,13 @@ public final class RecipeBrowser {
             return Dialog.create(factory -> factory.empty().base(emptyBase).type(DialogType.notice()));
         }
 
-        final Supplier<Dialog> self = () -> createLevel(rootTitle, entries, current, parent);
+        final Supplier<Dialog> self = () -> createLevel(rootTitle, entries, current, parent, defaultColumns);
+        final List<RecipeCategory> sortedChildren = children.values().stream()
+                .sorted(Comparator.comparingInt(RecipeCategory::order).thenComparing(category -> category.key().asString()))
+                .toList();
         final List<Component> childLabels = new ArrayList<>();
-        for (RecipeCategory child : children.values()) {
-            long count = entries.stream().filter(entry -> entry.category() != null && indexOfKey(entry.category().path(), child.key()) >= 0).count();
+        for (final RecipeCategory child : sortedChildren) {
+            final long count = entries.stream().filter(entry -> entry.category() != null && indexOfKey(entry.category().path(), child.key()) >= 0).count();
             childLabels.add(child.displayName().append(Component.text(" (" + count + ")")));
         }
         final List<Component> entryLabels = direct.stream().map(entry -> entry.listing().decorate(displayName(entry.item()))).toList();
@@ -296,10 +366,10 @@ public final class RecipeBrowser {
 
         final List<ActionButton> buttons = new ArrayList<>();
         int childIndex = 0;
-        for (RecipeCategory child : children.values()) {
-            DialogAction action = DialogAction.customClick((view, audience) -> {
+        for (final RecipeCategory child : sortedChildren) {
+            final DialogAction action = DialogAction.customClick((view, audience) -> {
                 if (audience instanceof final Player player) {
-                    player.showDialog(createLevel(rootTitle, entries, child, self));
+                    player.showDialog(createLevel(rootTitle, entries, child, self, defaultColumns));
                 }
             }, CALLBACK_OPTIONS);
             buttons.add(ActionButton.builder(childLabels.get(childIndex++))
@@ -325,7 +395,7 @@ public final class RecipeBrowser {
 
         final DialogBase dialogBase = DialogBase.builder(title).build();
         return Dialog.create(factory -> factory.empty().base(dialogBase)
-                .type(DialogType.multiAction(buttons).columns(COLUMNS).exitAction(exitButton).build()));
+                .type(DialogType.multiAction(buttons).columns(current != null && current.columns() > 0 ? current.columns() : defaultColumns).exitAction(exitButton).build()));
     }
 
     private static int indexOfKey(final List<RecipeCategory> path, final Key key) {
@@ -344,8 +414,8 @@ public final class RecipeBrowser {
     }
 
     private static ActionButton toButton(final Entry entry, final Component label, final int width, final Supplier<Dialog> listSupplier) {
-        DialogAction action = DialogAction.customClick((view, audience) -> {
-            if (audience instanceof Player player) {
+        final DialogAction action = DialogAction.customClick((view, audience) -> {
+            if (audience instanceof final Player player) {
                 if (entry.mode() == SelectMode.RECIPE) {
                     openRecipe(entry, player);
                 } else {
@@ -367,7 +437,7 @@ public final class RecipeBrowser {
 
     // Item bodies render the real item model, unlike button labels which can only use sprites
     private static Dialog createDetailDialog(final Entry entry, final Supplier<Dialog> listSupplier) {
-        DialogBase base = DialogBase.builder(displayName(entry.item()))
+        final DialogBase base = DialogBase.builder(displayName(entry.item()))
                 .body(List.of(DialogBody.item(entry.item())
                         .description(DialogBody.plainMessage(describe(entry), DESCRIPTION_WIDTH))
                         .showDecorations(false)
@@ -377,19 +447,19 @@ public final class RecipeBrowser {
                         .build()))
                 .build();
 
-        ActionButton viewButton = ActionButton.builder(Component.translatable("dlce.recipes.browser.view"))
+        final ActionButton viewButton = ActionButton.builder(Component.translatable("dlce.recipes.browser.view"))
                 .width(BUTTON_WIDTH / 2)
                 .action(DialogAction.customClick((view, audience) -> {
-                    if (audience instanceof Player player) {
+                    if (audience instanceof final Player player) {
                         openRecipe(entry, player);
                     }
                 }, CALLBACK_OPTIONS))
                 .build();
 
-        ActionButton backButton = ActionButton.builder(Component.translatable("dlce.recipes.browser.back"))
+        final ActionButton backButton = ActionButton.builder(Component.translatable("dlce.recipes.browser.back"))
                 .width(BUTTON_WIDTH / 2)
                 .action(DialogAction.customClick((view, audience) -> {
-                    if (audience instanceof Player player) {
+                    if (audience instanceof final Player player) {
                         player.showDialog(listSupplier.get());
                     }
                 }, CALLBACK_OPTIONS))
@@ -406,7 +476,7 @@ public final class RecipeBrowser {
             final ItemLore lore = item.getData(DataComponentTypes.LORE);
             lines = lore != null ? lore.lines() : List.of();
         }
-        for (Component line : lines) {
+        for (final Component line : lines) {
             description = description.appendNewline().append(line);
         }
         return description;

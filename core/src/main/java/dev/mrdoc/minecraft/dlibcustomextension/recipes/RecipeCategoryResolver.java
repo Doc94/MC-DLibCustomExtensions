@@ -29,7 +29,7 @@ public final class RecipeCategoryResolver {
      * @return the category, or {@code null} if no package declares one
      */
     public static @Nullable RecipeCategory resolve(final Class<?> type) {
-        ClassLoader loader = type.getClassLoader();
+        final ClassLoader loader = type.getClassLoader();
         if (loader == null) {
             return null;
         }
@@ -40,11 +40,11 @@ public final class RecipeCategoryResolver {
         if (packageName.isEmpty()) {
             return null;
         }
-        Optional<RecipeCategory> cached = CACHE.get(new CacheKey(loader, packageName));
+        final Optional<RecipeCategory> cached = CACHE.get(new CacheKey(loader, packageName));
         if (cached != null) {
             return cached.orElse(null);
         }
-        RecipeCategory category = load(loader, packageName);
+        final RecipeCategory category = load(loader, packageName);
         CACHE.put(new CacheKey(loader, packageName), Optional.ofNullable(category));
         return category;
     }
@@ -52,7 +52,7 @@ public final class RecipeCategoryResolver {
     @SuppressWarnings("PatternValidation")
     private static @Nullable RecipeCategory load(final ClassLoader loader, final String packageName) {
         int dot = packageName.lastIndexOf('.');
-        RecipeCategory parent = resolve(loader, dot < 0 ? "" : packageName.substring(0, dot));
+        final RecipeCategory parent = resolve(loader, dot < 0 ? "" : packageName.substring(0, dot));
 
         final RecipeCategoryOf annotation = readAnnotation(loader, packageName);
         if (annotation == null) {
@@ -67,9 +67,14 @@ public final class RecipeCategoryResolver {
             } else if (!annotation.name().isBlank()) {
                 name = Component.translatable(annotation.name());
             }
-            RecipeCategory category = new RecipeCategory(key, name, parent);
+            int columns = annotation.columns();
+            if (columns < 0) {
+                LoggerUtils.warn("Invalid columns [" + columns + "] in package [" + packageName + "], using the default");
+                columns = 0;
+            }
+            RecipeCategory category = new RecipeCategory(key, name, parent).withOrder(annotation.order()).withColumns(columns);
             if (!annotation.icon().isBlank()) {
-                Key sprite = Key.key(annotation.icon());
+                final Key sprite = Key.key(annotation.icon());
                 category = annotation.atlas().isBlank() ? category.withIcon(sprite) : category.withIcon(Key.key(annotation.atlas()), sprite);
             }
             return category;

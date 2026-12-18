@@ -55,4 +55,19 @@ public @interface RecipeCategoryOf {
      * @return the atlas key
      */
     @KeyPattern String atlas() default "";
+
+    /**
+     * The position among the categories of the same level, lower first. Ties are sorted by key.
+     *
+     * @return the order
+     */
+    int order() default 0;
+
+    /**
+     * The number of button columns used to list the content of this category, for example {@code 1} to show
+     * one button per row. {@code 0} uses the default.
+     *
+     * @return the columns
+     */
+    int columns() default 0;
 }
