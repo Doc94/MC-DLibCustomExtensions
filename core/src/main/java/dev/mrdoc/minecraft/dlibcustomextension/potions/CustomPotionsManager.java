@@ -5,13 +5,14 @@ import dev.mrdoc.minecraft.dlibcustomextension.potions.annotations.CustomPotionC
 import dev.mrdoc.minecraft.dlibcustomextension.potions.annotations.CustomPotionContainerProcessor;
 import dev.mrdoc.minecraft.dlibcustomextension.potions.classes.AbstractBaseCustomPotion;
 import dev.mrdoc.minecraft.dlibcustomextension.potions.classes.AbstractCustomPotion;
-import dev.mrdoc.minecraft.dlibcustomextension.potions.commands.DisplayPotionCustomCommand;
+import dev.mrdoc.minecraft.dlibcustomextension.potions.commands.DisplayPotionCustomCommandBrigadier;
+import dev.mrdoc.minecraft.dlibcustomextension.potions.commands.GivePotionCustomCommandBrigadier;
 import dev.mrdoc.minecraft.dlibcustomextension.recipes.RecipePreview;
-import dev.mrdoc.minecraft.dlibcustomextension.potions.commands.GivePotionCustomCommand;
 import dev.mrdoc.minecraft.dlibcustomextension.utils.AnnotationProcessorUtil;
 import dev.mrdoc.minecraft.dlibcustomextension.internal.LoggerUtils;
 import dev.mrdoc.minecraft.dlibcustomextension.utils.persistence.KeyPersistentDataType;
 import io.papermc.paper.persistence.PersistentDataKey;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.io.File;
 import java.util.Arrays;
 import java.util.Collection;
@@ -172,9 +173,15 @@ public class CustomPotionsManager {
         }
     }
 
-    public static void registerCommands() {
-        new GivePotionCustomCommand();
-        new DisplayPotionCustomCommand();
+    private static void registerCommands() {
+        DLibCustomExtensionManager.getPluginInstance()
+                .getLifecycleManager()
+                .registerEventHandler(LifecycleEvents.COMMANDS.newHandler(event -> {
+                            GivePotionCustomCommandBrigadier.register(event.registrar());
+                            DisplayPotionCustomCommandBrigadier.register(event.registrar());
+                        })
+                );
+
     }
 
     /**

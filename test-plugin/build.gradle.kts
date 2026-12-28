@@ -8,10 +8,9 @@ plugins {
 dependencies {
     implementation(project(":core"))
 
-    annotationProcessor(libs.incendo.cloud.annotations)
     annotationProcessor(project(":core"))
 
-    compileOnly("io.papermc.paper:paper-api:26.4.build.+")
+    compileOnly("io.papermc.paper:paper-api:26.4.1.build.+")
 }
 
 val paperVersion = configurations.compileOnly.get().dependencies
@@ -44,7 +43,6 @@ tasks {
     }
 
     shadowJar {
-        relocate("org.incendo.cloud", "dev.mrdoc.minecraft.dlce.libs.org.incendo.cloud")
         relocate("com.github.fracpet", "dev.mrdoc.minecraft.dlce.libs.com.github.fracpet")
         archiveClassifier.set("")
     }

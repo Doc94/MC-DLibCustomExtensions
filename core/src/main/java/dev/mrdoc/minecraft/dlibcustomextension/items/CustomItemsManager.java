@@ -4,13 +4,14 @@ import dev.mrdoc.minecraft.dlibcustomextension.DLibCustomExtensionManager;
 import dev.mrdoc.minecraft.dlibcustomextension.items.annotations.CustomItemContainer;
 import dev.mrdoc.minecraft.dlibcustomextension.items.annotations.CustomItemContainerProcessor;
 import dev.mrdoc.minecraft.dlibcustomextension.items.classes.AbstractCustomItem;
-import dev.mrdoc.minecraft.dlibcustomextension.items.commands.DisplayItemCustomCommand;
+import dev.mrdoc.minecraft.dlibcustomextension.items.commands.DisplayItemCustomCommandBrigadier;
+import dev.mrdoc.minecraft.dlibcustomextension.items.commands.GiveItemCustomCommandBrigadier;
 import dev.mrdoc.minecraft.dlibcustomextension.recipes.RecipePreview;
-import dev.mrdoc.minecraft.dlibcustomextension.items.commands.GiveItemCustomCommand;
 import dev.mrdoc.minecraft.dlibcustomextension.utils.AnnotationProcessorUtil;
 import dev.mrdoc.minecraft.dlibcustomextension.internal.LoggerUtils;
 import dev.mrdoc.minecraft.dlibcustomextension.utils.persistence.KeyPersistentDataType;
 import io.papermc.paper.persistence.PersistentDataKey;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.io.File;
 import java.util.Arrays;
 import java.util.Collection;
@@ -54,7 +55,7 @@ public class CustomItemsManager {
      * Loads and initializes the manager, its configuration, items, and events.
      */
     public static void load() {
-        NamespacedKey customItemManagerKey = new NamespacedKey(DLibCustomExtensionManager.getPluginInstance(), "custom_item");
+        final NamespacedKey customItemManagerKey = new NamespacedKey(DLibCustomExtensionManager.getPluginInstance(), "custom_item");
         PERSISTENT_DATA_KEY_CUSTOM_ITEM = PersistentDataKey.of(customItemManagerKey, KeyPersistentDataType.KEY_CONTAINER);
         loadConfig();
         loadAllCustomItems();
@@ -192,8 +193,8 @@ public class CustomItemsManager {
      * Get the custom item class instance.
      *
      * @param baseItemClass the class
+     * @param <T>           class type
      * @return an optional with the instance
-     * @param <T> class type
      */
     public static <T extends AbstractCustomItem> Optional<T> getCustomItem(final Class<T> baseItemClass) {
         return CUSTOM_ITEMS.stream().filter(baseItem -> baseItem.getClass().equals(baseItemClass)).map(baseItemClass::cast).findFirst();
@@ -335,9 +336,15 @@ public class CustomItemsManager {
     /**
      * Registers all custom item commands.
      */
-    public static void registerAllCommands() {
-        new GiveItemCustomCommand();
-        new DisplayItemCustomCommand();
+    private static void registerAllCommands() {
+        DLibCustomExtensionManager.getPluginInstance()
+                .getLifecycleManager()
+                .registerEventHandler(LifecycleEvents.COMMANDS.newHandler(event -> {
+                            GiveItemCustomCommandBrigadier.register(event.registrar());
+                            DisplayItemCustomCommandBrigadier.register(event.registrar());
+                        })
+                );
+
     }
 
     /**

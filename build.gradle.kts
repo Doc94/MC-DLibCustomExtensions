@@ -1,7 +1,10 @@
+import org.jetbrains.gradle.ext.settings
+import org.jetbrains.gradle.ext.taskTriggers
 import net.researchgate.release.ReleaseExtension
 
 plugins {
     `java-library`
+    alias(libs.plugins.idea.ext)
     `maven-publish`
     signing
     alias(libs.plugins.lombok) apply false
@@ -30,6 +33,8 @@ configure<ReleaseExtension> {
         pushToRemote.set("")
     }
 }
+
+project.idea.project.settings.taskTriggers.afterSync(tasks.named("assemble"))
 
 tasks.register("downloadDependencies") {
     description = "Download all dependencies to the Gradle cache"

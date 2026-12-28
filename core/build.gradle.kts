@@ -17,14 +17,14 @@ val projectGroup = group.toString()
 
 dependencies {
     compileOnly(libs.paper)
+    compileOnly(libs.strokk.commands.annotations)
     compileOnly(libs.google.autoservice)
 
     implementation(libs.configurate)
-    implementation(libs.bundles.incendocloud)
     implementation(libs.romannumerals4j)
 
     annotationProcessor(libs.google.autoservice)
-    annotationProcessor(libs.incendo.cloud.annotations)
+    annotationProcessor(libs.strokk.commands.processor)
 }
 
 java {
@@ -41,7 +41,6 @@ tasks.named("sourcesJar") {
 }
 
 tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar") {
-    relocate("org.incendo.cloud", "dev.mrdoc.minecraft.dlce.libs.org.incendo.cloud")
     relocate("com.github.fracpet", "dev.mrdoc.minecraft.dlce.libs.com.github.fracpet")
     relocate("org.spongepowered", "dev.mrdoc.minecraft.dlce.libs.org.spongepowered")
     archiveClassifier.set("")

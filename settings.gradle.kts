@@ -18,6 +18,10 @@ dependencyResolutionManagement {
             name = "papermc"
             url = uri("https://repo.papermc.io/repository/maven-public/")
         }
+        maven {
+            name = "eldonexus"
+            url = uri("https://eldonexus.de/repository/maven-public/")
+        }
     }
 }
 

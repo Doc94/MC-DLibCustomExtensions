@@ -87,6 +87,7 @@ public class DLibCustomExtensionManager {
     }
 
     private final Context context;
+    private boolean commandsRegistered;
 
     private DLibCustomExtensionManager(final Context context) {
         this.context = context;
