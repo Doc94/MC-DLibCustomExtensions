@@ -43,7 +43,9 @@ import org.jspecify.annotations.Nullable;
 public final class RecipeBrowser {
 
     private static final int BUTTON_WIDTH = 200;
-    private static final int MAX_BUTTON_WIDTH = 400;
+    private static final int MIN_BUTTON_WIDTH = 50;
+    private static final int MAX_ROW_WIDTH = 400;
+    private static final int COLUMN_GAP = 4;
     private static final int CHAR_WIDTH = 6;
     private static final int BUTTON_PADDING = 24;
     private static final int COLUMNS = 2;
@@ -362,7 +364,8 @@ public final class RecipeBrowser {
             childLabels.add(child.displayName().append(Component.text(" (" + count + ")")));
         }
         final List<Component> entryLabels = direct.stream().map(entry -> entry.listing().decorate(displayName(entry.item()))).toList();
-        final int buttonWidth = buttonWidth(Stream.concat(childLabels.stream(), entryLabels.stream()).toList());
+        final int columns = current != null && current.columns() > 0 ? current.columns() : defaultColumns;
+        final int buttonWidth = buttonWidth(Stream.concat(childLabels.stream(), entryLabels.stream()).toList(), columns);
 
         final List<ActionButton> buttons = new ArrayList<>();
         int childIndex = 0;
@@ -395,7 +398,7 @@ public final class RecipeBrowser {
 
         final DialogBase dialogBase = DialogBase.builder(title).build();
         return Dialog.create(factory -> factory.empty().base(dialogBase)
-                .type(DialogType.multiAction(buttons).columns(current != null && current.columns() > 0 ? current.columns() : defaultColumns).exitAction(exitButton).build()));
+                .type(DialogType.multiAction(buttons).columns(columns).exitAction(exitButton).build()));
     }
 
     private static int indexOfKey(final List<RecipeCategory> path, final Key key) {
@@ -407,10 +410,12 @@ public final class RecipeBrowser {
         return -1;
     }
 
-    private static int buttonWidth(final List<Component> labels) {
+    private static int buttonWidth(final List<Component> labels, final int columns) {
         final PlainTextComponentSerializer serializer = PlainTextComponentSerializer.plainText();
         final int longest = labels.stream().mapToInt(label -> serializer.serialize(label).length()).max().orElse(0);
-        return Math.clamp((long) longest * CHAR_WIDTH + BUTTON_PADDING, BUTTON_WIDTH, MAX_BUTTON_WIDTH);
+        // The whole row must fit in the smallest window (854px at GUI scale 2), the dialog does not scroll horizontally
+        final int maxWidth = Math.max(MIN_BUTTON_WIDTH, (MAX_ROW_WIDTH - COLUMN_GAP * (columns - 1)) / columns);
+        return Math.clamp((long) longest * CHAR_WIDTH + BUTTON_PADDING, Math.min(BUTTON_WIDTH, maxWidth), maxWidth);
     }
 
     private static ActionButton toButton(final Entry entry, final Component label, final int width, final Supplier<Dialog> listSupplier) {
