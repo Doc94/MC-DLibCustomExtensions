@@ -8,7 +8,7 @@ strokk-commands = "2.3.3"
 # Plugins
 lombok = "9.8.3"
 shadow = "9.6.1"
-jreleaser = "1.27.0"
+jreleaser = "1.28.0"
 release = "4.0.0"
 run-paper = "3.2.0"
 idea-ext = "1.4.1"
